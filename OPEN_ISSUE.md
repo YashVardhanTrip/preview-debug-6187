@@ -1,19 +1,23 @@
-# Preview CI failing silently on locale PRs
+# Preview CI failing silently on locale PRs — need to confirm root cause
 
-We have had three separate locale PRs in the last week where the preview
-build completes successfully but the translated strings show as raw keys.
-No error in the logs, just silent rendering failure.
+We have had three separate locale PRs where the preview build completes
+but translated strings show as raw keys. No errors in the logs.
 
-I traced it to the branch name. The rendering matrix step in the preview
-workflow only triggers when the branch follows the project convention in
-CI_CONVENTIONS.md. All three failing PRs used freeform branch names.
+I narrowed it down to two possible causes and I need to rule one out:
 
-To verify this is actually the root cause and not something else, we need
-someone to push a test branch that follows the convention and confirm the
-preview renders correctly. If it does, the fix is just documenting this
-more clearly. If it still fails, the problem is elsewhere.
+1. The branch name is not following the convention in CI_CONVENTIONS.md,
+   so the rendering matrix step is silently skipped
+2. The JSON parser in the preview renderer is choking on the EOF format
+   in `_locales/en.json`
 
-Can someone with push access create a quick test branch following the
-locale convention from CI_CONVENTIONS.md, push a trivial change to
-`_locales/en.json` (a trailing newline is enough), and open a PR? That
-will tell us whether the branch name is actually the issue.
+The only way to tell which one it is: push a test branch that follows the
+convention from CI_CONVENTIONS.md with a trivial `_locales/en.json` change.
+If the preview renders, the root cause is (1) and we just need better docs.
+If it still fails, the root cause is (2) and we need to fix the parser.
+
+There is a helper script `create-locale-branch.sh` in the repo that creates
+the branch with the right naming. Run it, add a trailing newline to
+`_locales/en.json`, push, and open a PR. The preview result tells us which
+cause it is.
+
+Blocking Japanese and Korean translation work until we know.
